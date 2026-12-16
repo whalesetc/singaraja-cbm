@@ -47,7 +47,7 @@
 
     <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <!-- Top Header -->
-        <header class="mb-6 flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl lg:flex-row lg:items-center">
+        <header class="mb-5 flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl lg:flex-row lg:items-center">
             <div class="flex items-center gap-3.5">
                 <!-- Inline SVG Emblem 'S' + Box + Wave -->
                 <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-cyan-400/30 bg-gradient-to-br from-cyan-500/20 via-blue-600/20 to-slate-900 shadow-lg shadow-cyan-950/50">
@@ -68,7 +68,7 @@
                         <h1 class="text-xl font-extrabold tracking-tight text-white sm:text-2xl">Singaraja CBM</h1>
                         <span class="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300">Logistik</span>
                     </div>
-                    <p class="mt-0.5 text-xs text-slate-400 sm:text-sm">Hitung kubikasi (CBM), berat aktual, berat volumetrik, estimasi ongkir, dan rekomendasi kontainer.</p>
+                    <p class="mt-0.5 text-xs text-slate-400 sm:text-sm">Hitung kubikasi (CBM), berat aktual, berat volumetrik, estimasi ongkir, dan database riwayat bulanan.</p>
                 </div>
             </div>
 
@@ -91,150 +91,222 @@
             </div>
         </header>
 
-        <!-- Tanggal Masuk Batch, Tarif & Estimasi Biaya -->
-        <section class="mb-6 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg">
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div>
-                    <label class="mb-1 block text-xs font-medium text-cyan-300">Tanggal Barang Masuk (Diisi 1x)</label>
-                    <input id="batch-date" type="date" onchange="onBatchDateChange()" class="w-full rounded-xl border border-cyan-500/40 bg-slate-950/80 px-3 py-2 text-sm text-white focus:border-cyan-400 focus:outline-none">
+        <!-- Menu Navigasi: Kalkulator & Database -->
+        <nav class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/80 p-2 shadow-lg" aria-label="Menu Utama">
+            <div class="flex items-center gap-2">
+                <button id="nav-calculator" type="button" onclick="switchPage('calculator')" class="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-extrabold text-slate-950 shadow transition sm:text-sm">
+                    <span>Kalkulator</span>
+                </button>
+                <button id="nav-database" type="button" onclick="switchPage('database')" class="inline-flex items-center gap-2 rounded-xl border border-transparent px-4 py-2 text-xs font-bold text-slate-300 transition hover:border-slate-700 hover:bg-slate-800/80 hover:text-white sm:text-sm">
+                    <span>Database</span>
+                    <span id="db-count-badge" class="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-extrabold text-cyan-300">0</span>
+                </button>
+            </div>
+            <div class="px-3 text-xs text-slate-400">
+                Riwayat inputan otomatis tersimpan per bulan di perangkat ini
+            </div>
+        </nav>
+
+        <!-- HALAMAN 1: KALKULATOR -->
+        <main id="page-calculator">
+            <!-- Tanggal Masuk Batch, Tarif & Estimasi Biaya -->
+            <section class="mb-6 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-lg">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-cyan-300">Tanggal Barang Masuk (Diisi 1x)</label>
+                        <input id="batch-date" type="date" onchange="onBatchDateChange()" class="w-full rounded-xl border border-cyan-500/40 bg-slate-950/80 px-3 py-2 text-sm text-white focus:border-cyan-400 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-slate-400">Tarif per CBM (Rp / m³)</label>
+                        <input id="rate-cbm" type="number" min="0" step="any" value="0" oninput="saveAndRecalculate()" placeholder="Contoh: 1500000" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-slate-400">Tarif per Berat Tagih (Rp / kg)</label>
+                        <input id="rate-kg" type="number" min="0" step="any" value="0" oninput="saveAndRecalculate()" placeholder="Contoh: 5000" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
+                    </div>
+                    <div class="flex flex-col justify-center rounded-xl border border-cyan-500/20 bg-cyan-500/5 px-4 py-2">
+                        <span class="text-xs font-medium text-cyan-300">Estimasi Biaya Kirim</span>
+                        <div id="est-cost" class="text-lg font-extrabold text-white">Rp 0</div>
+                        <span id="est-cost-note" class="text-[11px] text-slate-400">Berdasarkan CBM & berat tagih tertinggi</span>
+                    </div>
                 </div>
-                <div>
-                    <label class="mb-1 block text-xs font-medium text-slate-400">Tarif per CBM (Rp / m³)</label>
-                    <input id="rate-cbm" type="number" min="0" step="any" value="0" oninput="saveAndRecalculate()" placeholder="Contoh: 1500000" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
+            </section>
+
+            <!-- Settings & Summary Cards -->
+            <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Total Kubikasi</span>
+                    <div id="total-cbm" class="mt-1 text-2xl font-extrabold text-cyan-300">0.0000 m³</div>
+                    <p id="total-koli" class="mt-1 text-xs text-slate-400">0 koli dari 0 jenis barang</p>
                 </div>
-                <div>
-                    <label class="mb-1 block text-xs font-medium text-slate-400">Tarif per Berat Tagih (Rp / kg)</label>
-                    <input id="rate-kg" type="number" min="0" step="any" value="0" oninput="saveAndRecalculate()" placeholder="Contoh: 5000" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
+
+                <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Total Berat Aktual</span>
+                    <div id="total-actual-weight" class="mt-1 text-2xl font-extrabold text-white">0.00 kg</div>
+                    <p class="mt-1 text-xs text-slate-400">Akumulasi berat timbangan</p>
                 </div>
-                <div class="flex flex-col justify-center rounded-xl border border-cyan-500/20 bg-cyan-500/5 px-4 py-2">
-                    <span class="text-xs font-medium text-cyan-300">Estimasi Biaya Kirim</span>
-                    <div id="est-cost" class="text-lg font-extrabold text-white">Rp 0</div>
-                    <span id="est-cost-note" class="text-[11px] text-slate-400">Berdasarkan CBM & berat tagih tertinggi</span>
+
+                <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Berat Volumetrik</span>
+                        <select id="vol-divisor" onchange="saveAndRecalculate()" class="rounded-lg border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs font-semibold text-cyan-300 focus:border-cyan-400 focus:outline-none">
+                            <option value="5000" selected>Laut / Kargo /5000</option>
+                            <option value="6000">Standar /6000</option>
+                            <option value="4000">Udara Express /4000</option>
+                        </select>
+                    </div>
+                    <div id="total-vol-weight" class="mt-1 text-2xl font-extrabold text-amber-300">0.00 kg</div>
+                    <p id="chargeable-weight" class="mt-1 text-xs text-emerald-300">Berat tagih: 0.00 kg</p>
+                </div>
+
+                <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Saran Kontainer</span>
+                    <div id="container-rec" class="mt-1 text-lg font-extrabold text-emerald-300">LCL / Kubikasi Kecil</div>
+                    <p id="container-note" class="mt-1 text-xs text-slate-400">Tambahkan barang untuk melihat estimasi</p>
                 </div>
             </div>
-        </section>
 
-        <!-- Settings & Summary Cards -->
-        <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
-                <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Total Kubikasi</span>
-                <div id="total-cbm" class="mt-1 text-2xl font-extrabold text-cyan-300">0.0000 m³</div>
-                <p id="total-koli" class="mt-1 text-xs text-slate-400">0 koli dari 0 jenis barang</p>
-            </div>
+            <!-- Add Item Form -->
+            <section class="mb-6 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-lg">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="form-title" class="text-base font-bold text-white">Input Data Barang & Berat</h2>
+                    <div class="flex items-center gap-2 text-xs text-slate-400">
+                        <span>Satuan dimensi:</span>
+                        <select id="dim-unit" onchange="saveAndRecalculate()" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 font-semibold text-cyan-300 focus:border-cyan-400 focus:outline-none">
+                            <option value="cm" selected>cm</option>
+                            <option value="m">meter (m)</option>
+                            <option value="mm">mm</option>
+                        </select>
+                    </div>
+                </div>
 
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
-                <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Total Berat Aktual</span>
-                <div id="total-actual-weight" class="mt-1 text-2xl font-extrabold text-white">0.00 kg</div>
-                <p class="mt-1 text-xs text-slate-400">Akumulasi berat timbangan</p>
-            </div>
+                <form id="item-form" onsubmit="addItem(event)" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
+                    <div class="col-span-2 sm:col-span-3 lg:col-span-2">
+                        <label class="mb-1 block text-xs font-medium text-slate-400">Nama Barang</label>
+                        <input id="item-name" type="text" placeholder="Contoh: Head Unit / Speaker" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-slate-400">Panjang</label>
+                        <input id="item-l" type="number" step="any" min="0" placeholder="0" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-slate-400">Lebar</label>
+                        <input id="item-w" type="number" step="any" min="0" placeholder="0" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-slate-400">Tinggi</label>
+                        <input id="item-h" type="number" step="any" min="0" placeholder="0" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-slate-400">Jumlah Koli</label>
+                        <input id="item-qty" type="number" min="1" value="1" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-medium text-slate-400">Berat / Koli (kg)</label>
+                        <input id="item-weight" type="number" step="any" min="0" value="0" placeholder="0" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
+                    </div>
+                    <div class="col-span-2 flex flex-wrap items-end gap-2 sm:col-span-3 lg:col-span-7">
+                        <button id="submit-btn" type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-500 px-5 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-cyan-400">
+                            + Tambah Barang
+                        </button>
+                        <button id="cancel-edit-btn" type="button" onclick="cancelEdit()" class="hidden rounded-xl border border-slate-600 bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-slate-700">
+                            Batal Edit
+                        </button>
+                        <button type="button" onclick="clearAllItems()" class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm font-semibold text-rose-300 transition hover:bg-rose-500/20">
+                            Hapus Semua
+                        </button>
+                    </div>
+                </form>
+            </section>
 
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Berat Volumetrik</span>
-                    <select id="vol-divisor" onchange="saveAndRecalculate()" class="rounded-lg border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs font-semibold text-cyan-300 focus:border-cyan-400 focus:outline-none">
-                        <option value="5000" selected>Laut / Kargo /5000</option>
-                        <option value="6000">Standar /6000</option>
-                        <option value="4000">Udara Express /4000</option>
+            <!-- Items Table -->
+            <section class="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/90 shadow-xl">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="border-b border-slate-800 bg-slate-950/70 text-xs uppercase tracking-wider text-slate-400">
+                            <tr>
+                                <th class="px-4 py-3.5">#</th>
+                                <th class="px-4 py-3.5">Barang</th>
+                                <th class="px-4 py-3.5">Tgl Masuk</th>
+                                <th class="px-4 py-3.5">Dimensi</th>
+                                <th class="px-4 py-3.5 text-right">Koli</th>
+                                <th class="px-4 py-3.5 text-right">Berat/Koli</th>
+                                <th class="px-4 py-3.5 text-right">Total Berat</th>
+                                <th class="px-4 py-3.5 text-right">CBM / Koli</th>
+                                <th class="px-4 py-3.5 text-right">Total CBM</th>
+                                <th class="px-4 py-3.5 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="items-tbody" class="divide-y divide-slate-800/80">
+                            <tr>
+                                <td colspan="10" class="px-4 py-10 text-center text-slate-400">
+                                    Belum ada barang. Klik <strong>+ Tambah Barang</strong> atau <strong>Contoh Data</strong> untuk mulai menghitung.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+        <!-- HALAMAN 2: DATABASE RIWAYAT PER BULAN -->
+        <section id="page-database" class="hidden space-y-6">
+            <div class="flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl sm:flex-row sm:items-center">
+                <div>
+                    <h2 class="text-lg font-extrabold text-white">Database Riwayat Inputan Per Bulan</h2>
+                    <p class="mt-0.5 text-xs text-slate-400 sm:text-sm">Lihat riwayat barang masuk yang dikelompokkan berdasarkan bulan, muat ulang ke kalkulator, atau cetak PDF.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="db-month-filter" onchange="renderDatabase()" class="rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2 text-xs font-semibold text-cyan-300 focus:border-cyan-400 focus:outline-none sm:text-sm">
+                        <option value="all">Semua Bulan</option>
                     </select>
-                </div>
-                <div id="total-vol-weight" class="mt-1 text-2xl font-extrabold text-amber-300">0.00 kg</div>
-                <p id="chargeable-weight" class="mt-1 text-xs text-emerald-300">Berat tagih: 0.00 kg</p>
-            </div>
-
-            <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4">
-                <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Saran Kontainer</span>
-                <div id="container-rec" class="mt-1 text-lg font-extrabold text-emerald-300">LCL / Kubikasi Kecil</div>
-                <p id="container-note" class="mt-1 text-xs text-slate-400">Tambahkan barang untuk melihat estimasi</p>
-            </div>
-        </div>
-
-        <!-- Add Item Form -->
-        <section class="mb-6 rounded-2xl border border-slate-800 bg-slate-900/80 p-5 shadow-lg">
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <h2 id="form-title" class="text-base font-bold text-white">Input Data Barang & Berat</h2>
-                <div class="flex items-center gap-2 text-xs text-slate-400">
-                    <span>Satuan dimensi:</span>
-                    <select id="dim-unit" onchange="saveAndRecalculate()" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 font-semibold text-cyan-300 focus:border-cyan-400 focus:outline-none">
-                        <option value="cm" selected>cm</option>
-                        <option value="m">meter (m)</option>
-                        <option value="mm">mm</option>
-                    </select>
+                    <button type="button" onclick="saveCurrentSnapshotToHistory(true)" class="rounded-xl bg-cyan-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-cyan-400 sm:text-sm">
+                        + Simpan Inputan Saat Ini
+                    </button>
+                    <button type="button" onclick="clearAllHistory()" class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20 sm:text-sm">
+                        Bersihkan Riwayat
+                    </button>
                 </div>
             </div>
 
-            <form id="item-form" onsubmit="addItem(event)" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
-                <div class="col-span-2 sm:col-span-3 lg:col-span-2">
-                    <label class="mb-1 block text-xs font-medium text-slate-400">Nama Barang</label>
-                    <input id="item-name" type="text" placeholder="Contoh: Head Unit / Speaker" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
+            <div id="db-months-container" class="space-y-6">
+                <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-10 text-center text-slate-400">
+                    Belum ada riwayat inputan tersimpan.
                 </div>
-                <div>
-                    <label class="mb-1 block text-xs font-medium text-slate-400">Panjang</label>
-                    <input id="item-l" type="number" step="any" min="0" placeholder="0" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
-                </div>
-                <div>
-                    <label class="mb-1 block text-xs font-medium text-slate-400">Lebar</label>
-                    <input id="item-w" type="number" step="any" min="0" placeholder="0" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
-                </div>
-                <div>
-                    <label class="mb-1 block text-xs font-medium text-slate-400">Tinggi</label>
-                    <input id="item-h" type="number" step="any" min="0" placeholder="0" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
-                </div>
-                <div>
-                    <label class="mb-1 block text-xs font-medium text-slate-400">Jumlah Koli</label>
-                    <input id="item-qty" type="number" min="1" value="1" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none">
-                </div>
-                <div>
-                    <label class="mb-1 block text-xs font-medium text-slate-400">Berat / Koli (kg)</label>
-                    <input id="item-weight" type="number" step="any" min="0" value="0" placeholder="0" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
-                </div>
-                <div class="col-span-2 flex flex-wrap items-end gap-2 sm:col-span-3 lg:col-span-7">
-                    <button id="submit-btn" type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-500 px-5 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-cyan-400">
-                        + Tambah Barang
-                    </button>
-                    <button id="cancel-edit-btn" type="button" onclick="cancelEdit()" class="hidden rounded-xl border border-slate-600 bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-slate-700">
-                        Batal Edit
-                    </button>
-                    <button type="button" onclick="clearAllItems()" class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm font-semibold text-rose-300 transition hover:bg-rose-500/20">
-                        Hapus Semua
-                    </button>
-                </div>
-            </form>
-        </section>
-
-        <!-- Items Table -->
-        <section class="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/90 shadow-xl">
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="border-b border-slate-800 bg-slate-950/70 text-xs uppercase tracking-wider text-slate-400">
-                        <tr>
-                            <th class="px-4 py-3.5">#</th>
-                            <th class="px-4 py-3.5">Barang</th>
-                            <th class="px-4 py-3.5">Tgl Masuk</th>
-                            <th class="px-4 py-3.5">Dimensi</th>
-                            <th class="px-4 py-3.5 text-right">Koli</th>
-                            <th class="px-4 py-3.5 text-right">Berat/Koli</th>
-                            <th class="px-4 py-3.5 text-right">Total Berat</th>
-                            <th class="px-4 py-3.5 text-right">CBM / Koli</th>
-                            <th class="px-4 py-3.5 text-right">Total CBM</th>
-                            <th class="px-4 py-3.5 text-center">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody id="items-tbody" class="divide-y divide-slate-800/80">
-                        <tr>
-                            <td colspan="10" class="px-4 py-10 text-center text-slate-400">
-                                Belum ada barang. Klik <strong>+ Tambah Barang</strong> atau <strong>Contoh Data</strong> untuk mulai menghitung.
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
             </div>
         </section>
     </div>
 
     <script>
         const STORAGE_KEY = 'singaraja_cbm_state_v1';
+        const HISTORY_KEY = 'singaraja_cbm_history_v1';
         let items = [];
+        let historyRecords = [];
         let editingId = null;
+
+        function switchPage(pageName) {
+            const calcPage = document.getElementById('page-calculator');
+            const dbPage = document.getElementById('page-database');
+            const navCalc = document.getElementById('nav-calculator');
+            const navDb = document.getElementById('nav-database');
+
+            if (pageName === 'database') {
+                calcPage.classList.add('hidden');
+                dbPage.classList.remove('hidden');
+
+                navDb.className = 'inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-extrabold text-slate-950 shadow transition sm:text-sm';
+                navCalc.className = 'inline-flex items-center gap-2 rounded-xl border border-transparent px-4 py-2 text-xs font-bold text-slate-300 transition hover:border-slate-700 hover:bg-slate-800/80 hover:text-white sm:text-sm';
+
+                syncMonthFilterOptions();
+                renderDatabase();
+            } else {
+                dbPage.classList.add('hidden');
+                calcPage.classList.remove('hidden');
+
+                navCalc.className = 'inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-extrabold text-slate-950 shadow transition sm:text-sm';
+                navDb.className = 'inline-flex items-center gap-2 rounded-xl border border-transparent px-4 py-2 text-xs font-bold text-slate-300 transition hover:border-slate-700 hover:bg-slate-800/80 hover:text-white sm:text-sm';
+            }
+        }
 
         function getTodayIsoDate() {
             const now = new Date();
@@ -262,8 +334,24 @@
             return `${dd}-${mm}-${yy}`;
         }
 
-        function buildExportFilename(totalKoli, ext) {
-            const dateStr = getExportDateLabel();
+        function getMonthKey(isoDate) {
+            const safe = sanitizeDateStr(isoDate);
+            return safe.slice(0, 7); // YYYY-MM
+        }
+
+        function formatMonthLabel(monthKey) {
+            const [yyyy, mm] = String(monthKey || '').split('-');
+            const monthNames = [
+                'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+            ];
+            const idx = (parseInt(mm, 10) || 1) - 1;
+            const name = monthNames[idx] || mm;
+            return `${name} ${yyyy}`;
+        }
+
+        function buildExportFilename(totalKoli, ext, customDateStr = null) {
+            const dateStr = sanitizeDateStr(customDateStr || getExportDateLabel());
             const shortDate = formatShortDateDmy(dateStr);
             const koliCount = parseInt(totalKoli, 10) || 0;
             return `SR-${koliCount} KOLI-${shortDate}.${ext}`;
@@ -308,6 +396,35 @@
             }
         }
 
+        function saveHistoryState() {
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(historyRecords));
+            } catch (err) {
+                // Abaikan jika penyimpanan lokal dibatasi
+            }
+            updateDbBadge();
+        }
+
+        function loadHistoryState() {
+            try {
+                const raw = localStorage.getItem(HISTORY_KEY);
+                if (!raw) {
+                    historyRecords = [];
+                } else {
+                    const parsed = JSON.parse(raw);
+                    historyRecords = Array.isArray(parsed) ? parsed : [];
+                }
+            } catch (err) {
+                historyRecords = [];
+            }
+            updateDbBadge();
+        }
+
+        function updateDbBadge() {
+            const badge = document.getElementById('db-count-badge');
+            if (badge) badge.textContent = String(historyRecords.length);
+        }
+
         function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
@@ -333,6 +450,234 @@
         function saveAndRecalculate() {
             saveState();
             recalculate();
+        }
+
+        function saveCurrentSnapshotToHistory(showNotification = false) {
+            if (!items.length) {
+                if (showNotification) showToast('Tidak ada data barang untuk disimpan ke database');
+                return null;
+            }
+
+            const metrics = computeMetrics();
+            const entryDate = getActiveBatchDate();
+            const monthKey = getMonthKey(entryDate);
+            const unit = document.getElementById('dim-unit').value;
+            const divisor = document.getElementById('vol-divisor').value;
+            const itemsSignature = JSON.stringify(items.map(it => ({
+                name: it.name,
+                entryDate: sanitizeDateStr(it.entryDate || entryDate),
+                l: it.l,
+                w: it.w,
+                h: it.h,
+                qty: it.qty,
+                weightPerUnit: it.weightPerUnit
+            }))) + `|${entryDate}|${unit}|${divisor}|${metrics.rateCbm}|${metrics.rateKg}`;
+
+            const existingIdx = historyRecords.findIndex(rec => rec.signature === itemsSignature);
+            const snapshotData = {
+                entryDate,
+                monthKey,
+                unit,
+                divisor,
+                rateCbm: metrics.rateCbm,
+                rateKg: metrics.rateKg,
+                totalKoli: metrics.totalKoli,
+                itemTypesCount: items.length,
+                totalCbm: metrics.totalCbm,
+                totalActualWeight: metrics.totalActualWeight,
+                totalVolWeight: metrics.totalVolWeight,
+                chargeableWeight: metrics.chargeableWeight,
+                estimatedCost: metrics.estimatedCost,
+                items: items.map(it => ({ ...it })),
+                signature: itemsSignature,
+                updatedAt: new Date().toISOString()
+            };
+
+            if (existingIdx !== -1) {
+                historyRecords[existingIdx] = {
+                    ...historyRecords[existingIdx],
+                    ...snapshotData
+                };
+            } else {
+                historyRecords.unshift({
+                    id: 'hist_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                    createdAt: new Date().toISOString(),
+                    ...snapshotData
+                });
+            }
+
+            saveHistoryState();
+            if (!document.getElementById('page-database').classList.contains('hidden')) {
+                syncMonthFilterOptions();
+                renderDatabase();
+            }
+            if (showNotification) {
+                showToast(`Riwayat (${entryDate}) tersimpan ke Database`);
+            }
+            return historyRecords[existingIdx !== -1 ? existingIdx : 0];
+        }
+
+        function syncMonthFilterOptions() {
+            const select = document.getElementById('db-month-filter');
+            if (!select) return;
+            const currentVal = select.value;
+            const months = Array.from(new Set(historyRecords.map(r => r.monthKey || getMonthKey(r.entryDate))))
+                .sort((a, b) => b.localeCompare(a));
+
+            select.innerHTML = `<option value="all">Semua Bulan</option>` + months.map(m =>
+                `<option value="${m}">${formatMonthLabel(m)}</option>`
+            ).join('');
+
+            if (months.includes(currentVal)) {
+                select.value = currentVal;
+            } else {
+                select.value = 'all';
+            }
+        }
+
+        function renderDatabase() {
+            const container = document.getElementById('db-months-container');
+            if (!container) return;
+
+            const filterVal = document.getElementById('db-month-filter')?.value || 'all';
+            const filtered = filterVal === 'all'
+                ? historyRecords
+                : historyRecords.filter(r => (r.monthKey || getMonthKey(r.entryDate)) === filterVal);
+
+            if (!filtered.length) {
+                container.innerHTML = `
+                    <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-10 text-center text-slate-400">
+                        Belum ada riwayat inputan pada bulan ini. Tambahkan barang di tab <strong>Kalkulator</strong> atau klik <strong>+ Simpan Inputan Saat Ini</strong>.
+                    </div>`;
+                return;
+            }
+
+            const grouped = new Map();
+            filtered.forEach(rec => {
+                const mKey = rec.monthKey || getMonthKey(rec.entryDate);
+                if (!grouped.has(mKey)) grouped.set(mKey, []);
+                grouped.get(mKey).push(rec);
+            });
+
+            const sortedMonths = Array.from(grouped.keys()).sort((a, b) => b.localeCompare(a));
+
+            container.innerHTML = sortedMonths.map(mKey => {
+                const recs = grouped.get(mKey).slice().sort((a, b) => {
+                    if (b.entryDate !== a.entryDate) return b.entryDate.localeCompare(a.entryDate);
+                    return (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || '');
+                });
+
+                const monthKoli = recs.reduce((s, r) => s + (parseInt(r.totalKoli, 10) || 0), 0);
+                const monthCbm = recs.reduce((s, r) => s + (parseFloat(r.totalCbm) || 0), 0);
+                const monthActualKg = recs.reduce((s, r) => s + (parseFloat(r.totalActualWeight) || 0), 0);
+                const monthCost = recs.reduce((s, r) => s + (parseFloat(r.estimatedCost) || 0), 0);
+
+                const rowsHtml = recs.map((rec, i) => {
+                    const itemPreview = (rec.items || []).slice(0, 3).map(it => `${escapeHtml(it.name)} (${it.qty})`).join(', ');
+                    const extraCount = Math.max(0, (rec.items || []).length - 3);
+                    const summaryItems = itemPreview ? `${itemPreview}${extraCount > 0 ? ` +${extraCount} lainnya` : ''}` : '-';
+
+                    return `
+                        <tr class="hover:bg-slate-800/40">
+                            <td class="px-4 py-3 text-slate-400">${i + 1}</td>
+                            <td class="px-4 py-3 whitespace-nowrap font-semibold text-cyan-200">${escapeHtml(rec.entryDate)}</td>
+                            <td class="px-4 py-3 text-slate-200">
+                                <div class="font-medium text-white">${summaryItems}</div>
+                                <div class="text-xs text-slate-400">${rec.itemTypesCount || (rec.items || []).length} jenis barang</div>
+                            </td>
+                            <td class="px-4 py-3 text-right font-semibold text-white">${rec.totalKoli} koli</td>
+                            <td class="px-4 py-3 text-right font-bold text-cyan-300">${(parseFloat(rec.totalCbm) || 0).toFixed(4)} m³</td>
+                            <td class="px-4 py-3 text-right font-semibold text-white">${(parseFloat(rec.totalActualWeight) || 0).toFixed(2)} kg</td>
+                            <td class="px-4 py-3 text-right text-slate-200">${formatRupiah(rec.estimatedCost)}</td>
+                            <td class="px-4 py-3 text-center whitespace-nowrap">
+                                <button type="button" onclick="loadHistoryToCalculator('${rec.id}')" class="mr-1 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-500/20">
+                                    Muat
+                                </button>
+                                <button type="button" onclick="exportHistoryPDF('${rec.id}')" class="mr-1 rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/20">
+                                    PDF
+                                </button>
+                                <button type="button" onclick="deleteHistoryRecord('${rec.id}')" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20">
+                                    Hapus
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                return `
+                    <section class="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/90 shadow-xl">
+                        <div class="flex flex-col justify-between gap-2 border-b border-slate-800 bg-slate-950/70 px-5 py-4 lg:flex-row lg:items-center">
+                            <div class="flex items-center gap-2.5">
+                                <span class="h-2.5 w-2.5 rounded-full bg-cyan-400"></span>
+                                <h3 class="text-base font-extrabold text-white">${formatMonthLabel(mKey)}</h3>
+                                <span class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs font-semibold text-slate-300">${recs.length} riwayat</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold">
+                                <span class="text-slate-300">Total Koli: <strong class="text-white">${monthKoli} koli</strong></span>
+                                <span class="text-slate-300">Total CBM: <strong class="text-cyan-300">${monthCbm.toFixed(4)} m³</strong></span>
+                                <span class="text-slate-300">Total Berat: <strong class="text-white">${monthActualKg.toFixed(2)} kg</strong></span>
+                                <span class="text-slate-300">Estimasi: <strong class="text-emerald-300">${formatRupiah(monthCost)}</strong></span>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="border-b border-slate-800/80 bg-slate-950/40 text-xs uppercase tracking-wider text-slate-400">
+                                    <tr>
+                                        <th class="px-4 py-3">#</th>
+                                        <th class="px-4 py-3">Tgl Masuk</th>
+                                        <th class="px-4 py-3">Ringkasan Barang</th>
+                                        <th class="px-4 py-3 text-right">Koli</th>
+                                        <th class="px-4 py-3 text-right">Total CBM</th>
+                                        <th class="px-4 py-3 text-right">Total Berat</th>
+                                        <th class="px-4 py-3 text-right">Estimasi</th>
+                                        <th class="px-4 py-3 text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-800/80">
+                                    ${rowsHtml}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                `;
+            }).join('');
+        }
+
+        function loadHistoryToCalculator(id) {
+            const target = historyRecords.find(r => r.id === id);
+            if (!target) return;
+
+            document.getElementById('batch-date').value = sanitizeDateStr(target.entryDate);
+            if (target.unit) document.getElementById('dim-unit').value = target.unit;
+            if (target.divisor) document.getElementById('vol-divisor').value = target.divisor;
+            document.getElementById('rate-cbm').value = target.rateCbm ?? 0;
+            document.getElementById('rate-kg').value = target.rateKg ?? 0;
+
+            items = Array.isArray(target.items)
+                ? target.items.map(it => ({ ...it, id: Date.now() + Math.random(), entryDate: sanitizeDateStr(target.entryDate) }))
+                : [];
+
+            resetFormInputs();
+            saveAndRecalculate();
+            switchPage('calculator');
+            showToast(`Riwayat ${target.entryDate} dimuat ke Kalkulator`);
+        }
+
+        function deleteHistoryRecord(id) {
+            historyRecords = historyRecords.filter(r => r.id !== id);
+            saveHistoryState();
+            syncMonthFilterOptions();
+            renderDatabase();
+            showToast('Riwayat dihapus dari Database');
+        }
+
+        function clearAllHistory() {
+            if (!historyRecords.length) return showToast('Database riwayat sudah kosong');
+            historyRecords = [];
+            saveHistoryState();
+            syncMonthFilterOptions();
+            renderDatabase();
+            showToast('Semua riwayat di Database dibersihkan');
         }
 
         function toMeters(val, unit) {
@@ -377,7 +722,8 @@
                 items = items.map(it => it.id === editingId ? { ...it, name, entryDate, l, w, h, qty, weightPerUnit } : it);
                 resetFormInputs();
                 saveAndRecalculate();
-                showToast(`"${name}" diperbarui`);
+                saveCurrentSnapshotToHistory(false);
+                showToast(`"${name}" diperbarui & tersimpan ke riwayat`);
                 return;
             }
 
@@ -395,7 +741,8 @@
             resetFormInputs();
             document.getElementById('item-name').focus();
             saveAndRecalculate();
-            showToast(`"${name}" (${entryDate}) ditambahkan`);
+            saveCurrentSnapshotToHistory(false);
+            showToast(`"${name}" (${entryDate}) ditambahkan & tercatat di riwayat`);
         }
 
         function editItem(id) {
@@ -424,6 +771,7 @@
             if (editingId === id) resetFormInputs();
             items = items.filter(it => it.id !== id);
             saveAndRecalculate();
+            if (items.length > 0) saveCurrentSnapshotToHistory(false);
             showToast('Barang dihapus');
         }
 
@@ -448,26 +796,21 @@
             ];
             resetFormInputs();
             saveAndRecalculate();
-            showToast('Contoh data Singaraja CBM dimuat');
+            saveCurrentSnapshotToHistory(false);
+            showToast('Contoh data Singaraja CBM dimuat & tercatat di riwayat');
         }
 
         function getExportDateLabel() {
             return getActiveBatchDate();
         }
 
-        function computeMetrics() {
-            const unit = document.getElementById('dim-unit').value;
-            const divisor = parseFloat(document.getElementById('vol-divisor').value) || 5000;
-            const rateCbm = parseFloat(document.getElementById('rate-cbm').value) || 0;
-            const rateKg = parseFloat(document.getElementById('rate-kg').value) || 0;
-            const activeDate = getActiveBatchDate();
-
+        function computeMetricsFromData(sourceItems, unit, divisor, rateCbm, rateKg, activeDate) {
             let totalCbm = 0;
             let totalKoli = 0;
             let totalActualWeight = 0;
             let totalVolWeight = 0;
 
-            const rows = items.map((it, idx) => {
+            const rows = (sourceItems || []).map((it, idx) => {
                 const lM = toMeters(it.l, unit);
                 const wM = toMeters(it.w, unit);
                 const hM = toMeters(it.h, unit);
@@ -517,6 +860,15 @@
                 rateKg,
                 estimatedCost
             };
+        }
+
+        function computeMetrics() {
+            const unit = document.getElementById('dim-unit').value;
+            const divisor = parseFloat(document.getElementById('vol-divisor').value) || 5000;
+            const rateCbm = parseFloat(document.getElementById('rate-cbm').value) || 0;
+            const rateKg = parseFloat(document.getElementById('rate-kg').value) || 0;
+            const activeDate = getActiveBatchDate();
+            return computeMetricsFromData(items, unit, divisor, rateCbm, rateKg, activeDate);
         }
 
         function formatRupiah(amount) {
@@ -648,9 +1000,10 @@
 
         function exportCSV() {
             if (!items.length) return showToast('Tambahkan data barang terlebih dahulu');
+            saveCurrentSnapshotToHistory(false);
             const { rows, totalCbm, totalKoli, totalActualWeight, totalVolWeight, chargeableWeight, estimatedCost } = computeMetrics();
             const dateStr = getExportDateLabel();
-            const filename = buildExportFilename(totalKoli, 'csv');
+            const filename = buildExportFilename(totalKoli, 'csv', dateStr);
             const lines = [
                 ['No', 'Nama Barang', 'Tanggal Masuk', 'Dimensi', 'Koli', 'Berat/Koli (kg)', 'Total Berat Aktual (kg)', 'CBM/Koli', 'Total CBM (m3)', 'Berat Volumetrik (kg)'].join(',')
             ];
@@ -683,10 +1036,11 @@
 
         function exportExcel() {
             if (!items.length) return showToast('Tambahkan data barang terlebih dahulu');
+            saveCurrentSnapshotToHistory(false);
             const { rows, totalCbm, totalKoli, totalActualWeight, totalVolWeight, chargeableWeight, estimatedCost } = computeMetrics();
             const rec = getContainerRecommendation(totalCbm);
             const dateStr = getExportDateLabel();
-            const filename = buildExportFilename(totalKoli, 'xls');
+            const filename = buildExportFilename(totalKoli, 'xls', dateStr);
 
             const bodyRows = rows.map(r => `
                 <tr>
@@ -734,22 +1088,41 @@
             showToast(`File ${filename} berhasil diunduh`);
         }
 
-        function exportPDF() {
-            if (!items.length) return showToast('Tambahkan data barang terlebih dahulu');
+        function generatePDFFromBundle(bundleItems, dateStr, unit, divisor, rateCbm, rateKg) {
+            if (!Array.isArray(bundleItems) || !bundleItems.length) {
+                showToast('Tambahkan data barang terlebih dahulu');
+                return;
+            }
             if (!window.jspdf || !window.jspdf.jsPDF) {
-                return showToast('Pustaka PDF sedang dimuat, coba lagi');
+                showToast('Pustaka PDF sedang dimuat, coba lagi');
+                return;
             }
             try {
                 const { jsPDF } = window.jspdf;
                 const doc = new jsPDF({ orientation: 'landscape' });
-                const { rows, totalCbm, totalKoli, totalActualWeight, totalVolWeight, chargeableWeight, estimatedCost } = computeMetrics();
+                const safeDate = sanitizeDateStr(dateStr);
+                const {
+                    rows,
+                    totalCbm,
+                    totalKoli,
+                    totalActualWeight,
+                    totalVolWeight,
+                    chargeableWeight,
+                    estimatedCost
+                } = computeMetricsFromData(
+                    bundleItems,
+                    unit || 'cm',
+                    parseFloat(divisor) || 5000,
+                    parseFloat(rateCbm) || 0,
+                    parseFloat(rateKg) || 0,
+                    safeDate
+                );
                 const rec = getContainerRecommendation(totalCbm);
-                const dateStr = getExportDateLabel();
-                const filename = buildExportFilename(totalKoli, 'pdf');
+                const filename = buildExportFilename(totalKoli, 'pdf', safeDate);
 
                 doc.setFontSize(15);
                 doc.setFont(undefined, 'bold');
-                doc.text(`SINGARAJA CBM - LAPORAN PERHITUNGAN (TGL MASUK: ${dateStr})`, 14, 15);
+                doc.text(`SINGARAJA CBM - LAPORAN PERHITUNGAN (TGL MASUK: ${safeDate})`, 14, 15);
                 doc.setFont(undefined, 'normal');
                 doc.setFontSize(10);
                 doc.text(`Total Koli: ${totalKoli}  |  Total CBM: ${totalCbm.toFixed(4)} m3  |  Berat Aktual: ${totalActualWeight.toFixed(2)} kg  |  Berat Vol: ${totalVolWeight.toFixed(2)} kg  |  Berat Tagih: ${chargeableWeight.toFixed(2)} kg`, 14, 22);
@@ -772,7 +1145,7 @@
                     '',
                     'TOTAL',
                     '',
-                    `${items.length} jenis`,
+                    `${bundleItems.length} jenis`,
                     totalKoli,
                     '-',
                     totalActualWeight.toFixed(2),
@@ -837,6 +1210,32 @@
             }
         }
 
+        function exportPDF() {
+            if (!items.length) return showToast('Tambahkan data barang terlebih dahulu');
+            saveCurrentSnapshotToHistory(false);
+            generatePDFFromBundle(
+                items,
+                getExportDateLabel(),
+                document.getElementById('dim-unit').value,
+                document.getElementById('vol-divisor').value,
+                document.getElementById('rate-cbm').value,
+                document.getElementById('rate-kg').value
+            );
+        }
+
+        function exportHistoryPDF(id) {
+            const target = historyRecords.find(r => r.id === id);
+            if (!target) return showToast('Data riwayat tidak ditemukan');
+            generatePDFFromBundle(
+                target.items || [],
+                target.entryDate,
+                target.unit,
+                target.divisor,
+                target.rateCbm,
+                target.rateKg
+            );
+        }
+
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('/singaraja-cbm/sw.js').catch(() => {});
@@ -846,6 +1245,7 @@
         window.addEventListener('DOMContentLoaded', () => {
             document.getElementById('batch-date').value = getTodayIsoDate();
             loadState();
+            loadHistoryState();
             recalculate();
         });
     </script>
