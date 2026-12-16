@@ -68,7 +68,7 @@
                         <h1 class="text-xl font-extrabold tracking-tight text-white sm:text-2xl">Singaraja CBM</h1>
                         <span class="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300">Logistik</span>
                     </div>
-                    <p class="mt-0.5 text-xs text-slate-400 sm:text-sm">Hitung kubikasi (CBM), berat aktual, berat volumetrik, estimasi ongkir, dan database riwayat bulanan.</p>
+                    <p class="mt-0.5 text-xs text-slate-400 sm:text-sm">Hitung kubikasi (CBM), berat aktual, berat volumetrik, estimasi ongkir, dan sinkronisasi akun lintas device.</p>
                 </div>
             </div>
 
@@ -91,9 +91,9 @@
             </div>
         </header>
 
-        <!-- Menu Navigasi: Kalkulator & Database -->
+        <!-- Menu Navigasi: Kalkulator, Database & Akun -->
         <nav class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/80 p-2 shadow-lg" aria-label="Menu Utama">
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <button id="nav-calculator" type="button" onclick="switchPage('calculator')" class="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-extrabold text-slate-950 shadow transition sm:text-sm">
                     <span>Kalkulator</span>
                 </button>
@@ -101,9 +101,13 @@
                     <span>Database</span>
                     <span id="db-count-badge" class="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-extrabold text-cyan-300">0</span>
                 </button>
+                <button id="nav-account" type="button" onclick="switchPage('account')" class="inline-flex items-center gap-2 rounded-xl border border-transparent px-4 py-2 text-xs font-bold text-slate-300 transition hover:border-slate-700 hover:bg-slate-800/80 hover:text-white sm:text-sm">
+                    <span>Akun</span>
+                    <span id="account-status-badge" class="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-extrabold text-amber-300">Lokal</span>
+                </button>
             </div>
-            <div class="px-3 text-xs text-slate-400">
-                Riwayat inputan otomatis tersimpan per bulan di perangkat ini
+            <div class="flex items-center gap-3 px-3 text-xs">
+                <span id="sync-status-label" class="text-slate-400">Mode Lokal (Belum login akun)</span>
             </div>
         </nav>
 
@@ -254,12 +258,15 @@
             <div class="flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl sm:flex-row sm:items-center">
                 <div>
                     <h2 class="text-lg font-extrabold text-white">Database Riwayat Inputan Per Bulan</h2>
-                    <p class="mt-0.5 text-xs text-slate-400 sm:text-sm">Lihat riwayat barang masuk yang dikelompokkan berdasarkan bulan, muat ulang ke kalkulator, atau cetak PDF.</p>
+                    <p id="db-subtitle" class="mt-0.5 text-xs text-slate-400 sm:text-sm">Riwayat tersimpan lokal. Login di menu <strong>Akun</strong> agar riwayat muncul di semua device.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <select id="db-month-filter" onchange="renderDatabase()" class="rounded-xl border border-slate-700 bg-slate-950/80 px-3 py-2 text-xs font-semibold text-cyan-300 focus:border-cyan-400 focus:outline-none sm:text-sm">
                         <option value="all">Semua Bulan</option>
                     </select>
+                    <button type="button" onclick="pullHistoryFromCloud(true)" class="rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-2 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-500/20 sm:text-sm">
+                        Refresh Cloud
+                    </button>
                     <button type="button" onclick="saveCurrentSnapshotToHistory(true)" class="rounded-xl bg-cyan-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-cyan-400 sm:text-sm">
                         + Simpan Inputan Saat Ini
                     </button>
@@ -275,36 +282,416 @@
                 </div>
             </div>
         </section>
+
+        <!-- HALAMAN 3: SISTEM AKUN (DAFTAR & LOGIN USERNAME + PASSWORD) -->
+        <section id="page-account" class="hidden space-y-6">
+            <!-- Info Status Akun Aktif -->
+            <div class="flex flex-col justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl sm:flex-row sm:items-center">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">Status Sinkronisasi Akun</span>
+                    <h2 id="account-active-title" class="mt-1 text-lg font-extrabold text-white">Belum Login (Mode Perangkat Ini Saja)</h2>
+                    <p id="account-active-desc" class="mt-0.5 text-xs text-slate-400 sm:text-sm">Daftar atau login menggunakan username dan password agar riwayat database bisa dibuka dari device mana pun.</p>
+                </div>
+                <div id="account-active-actions" class="hidden items-center gap-2">
+                    <button type="button" onclick="pullHistoryFromCloud(true)" class="rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-2 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-500/20 sm:text-sm">
+                        Sinkronkan Sekarang
+                    </button>
+                    <button type="button" onclick="logoutAccount()" class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20 sm:text-sm">
+                        Keluar (Logout)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Form Login & Daftar -->
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <!-- Login -->
+                <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-xl">
+                    <h3 class="text-base font-extrabold text-white">Login Akun</h3>
+                    <p class="mt-1 text-xs text-slate-400">Masuk dengan username dan password yang sudah terdaftar untuk melihat riwayat sebelumnya.</p>
+                    <form id="login-form" onsubmit="handleLogin(event)" class="mt-4 space-y-4">
+                        <div>
+                            <label class="mb-1 block text-xs font-medium text-slate-300">Username</label>
+                            <input id="login-username" type="text" required autocomplete="username" placeholder="Contoh: singaraja_admin" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-medium text-slate-300">Password</label>
+                            <input id="login-password" type="password" required autocomplete="current-password" placeholder="Masukkan password" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
+                        </div>
+                        <button id="login-submit-btn" type="submit" class="w-full rounded-xl bg-cyan-500 px-4 py-2.5 text-sm font-extrabold text-slate-950 transition hover:bg-cyan-400">
+                            Masuk & Muat Riwayat
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Daftar Akun Baru -->
+                <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-xl">
+                    <h3 class="text-base font-extrabold text-white">Daftar Akun Baru</h3>
+                    <p class="mt-1 text-xs text-slate-400">Buat username dan password baru. Riwayat yang ada di device ini akan otomatis ikut tersimpan ke akun Anda.</p>
+                    <form id="register-form" onsubmit="handleRegister(event)" class="mt-4 space-y-4">
+                        <div>
+                            <label class="mb-1 block text-xs font-medium text-slate-300">Username Baru</label>
+                            <input id="reg-username" type="text" required autocomplete="username" placeholder="Minimal 3 karakter (huruf, angka, _)" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-medium text-slate-300">Password Baru</label>
+                            <input id="reg-password" type="password" required autocomplete="new-password" placeholder="Minimal 4 karakter" class="w-full rounded-xl border border-slate-700 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none">
+                        </div>
+                        <button id="reg-submit-btn" type="submit" class="w-full rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-4 py-2.5 text-sm font-extrabold text-cyan-200 transition hover:bg-cyan-500/25">
+                            Daftar Akun
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
     </div>
 
     <script>
+        // =========================================================================
+        // KONFIGURASI CLOUD DATABASE (SUPABASE)
+        // Ganti YOUR_PUBLISHABLE_KEY_HERE dengan Publishable key lengkap dari API Keys
+        // =========================================================================
+        const SUPABASE_URL = 'https://arvxkixflqteipiacfee.supabase.co';
+        const SUPABASE_ANON_KEY = 'YOUR_PUBLISHABLE_KEY_HERE';
+
         const STORAGE_KEY = 'singaraja_cbm_state_v1';
         const HISTORY_KEY = 'singaraja_cbm_history_v1';
+        const SESSION_KEY = 'singaraja_cbm_session_v1';
+
         let items = [];
         let historyRecords = [];
+        let currentUser = null;
         let editingId = null;
+
+        function isCloudConfigured() {
+            return (
+                typeof SUPABASE_URL === 'string' &&
+                typeof SUPABASE_ANON_KEY === 'string' &&
+                SUPABASE_URL.startsWith('https://') &&
+                !SUPABASE_URL.includes('YOUR_PROJECT_ID') &&
+                SUPABASE_ANON_KEY.length > 20 &&
+                !SUPABASE_ANON_KEY.includes('YOUR_PUBLISHABLE_KEY')
+            );
+        }
+
+        async function sbRequest(path, options = {}) {
+            if (!isCloudConfigured()) {
+                throw new Error('Isi SUPABASE_ANON_KEY dengan Publishable key Anda');
+            }
+            const url = `${SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/${path}`;
+            const headers = {
+                'apikey': SUPABASE_ANON_KEY,
+                'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+                'Content-Type': 'application/json',
+                ...(options.headers || {})
+            };
+            const res = await fetch(url, { ...options, headers });
+            if (!res.ok) {
+                const errText = await res.text().catch(() => '');
+                throw new Error(errText || `HTTP ${res.status}`);
+            }
+            const text = await res.text();
+            return text ? JSON.parse(text) : null;
+        }
+
+        function generateSalt() {
+            const arr = new Uint8Array(16);
+            crypto.getRandomValues(arr);
+            return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function hashPassword(password, salt) {
+            const enc = new TextEncoder();
+            const data = enc.encode(`${salt}:${password}`);
+            const digest = await crypto.subtle.digest('SHA-256', data);
+            return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function normalizeUsername(raw) {
+            return String(raw || '').trim().toLowerCase();
+        }
+
+        function updateAccountUI() {
+            const badge = document.getElementById('account-status-badge');
+            const syncLabel = document.getElementById('sync-status-label');
+            const titleEl = document.getElementById('account-active-title');
+            const descEl = document.getElementById('account-active-desc');
+            const actionsEl = document.getElementById('account-active-actions');
+            const dbSubtitle = document.getElementById('db-subtitle');
+
+            if (currentUser) {
+                if (badge) {
+                    badge.textContent = `@${currentUser}`;
+                    badge.className = 'rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-extrabold text-emerald-300';
+                }
+                if (syncLabel) {
+                    syncLabel.textContent = `Akun aktif: @${currentUser} (Sinkron lintas device)`;
+                    syncLabel.className = 'font-semibold text-emerald-300';
+                }
+                if (titleEl) titleEl.textContent = `Login sebagai @${currentUser}`;
+                if (descEl) descEl.textContent = 'Riwayat database akun ini otomatis tersinkronisasi sehingga bisa dibuka dari device lain dengan akun yang sama.';
+                if (actionsEl) {
+                    actionsEl.classList.remove('hidden');
+                    actionsEl.classList.add('flex');
+                }
+                if (dbSubtitle) {
+                    dbSubtitle.textContent = `Menampilkan riwayat milik akun @${currentUser} (tersinkronisasi lintas device).`;
+                }
+            } else {
+                if (badge) {
+                    badge.textContent = 'Lokal';
+                    badge.className = 'rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-extrabold text-amber-300';
+                }
+                if (syncLabel) {
+                    syncLabel.textContent = isCloudConfigured()
+                        ? 'Mode Lokal (Login akun untuk sinkron lintas device)'
+                        : 'Mode Lokal (Tempel Publishable key di SUPABASE_ANON_KEY)';
+                    syncLabel.className = 'text-slate-400';
+                }
+                if (titleEl) titleEl.textContent = 'Belum Login (Mode Perangkat Ini Saja)';
+                if (descEl) {
+                    descEl.textContent = isCloudConfigured()
+                        ? 'Daftar atau login menggunakan username dan password agar riwayat database bisa dibuka dari device mana pun.'
+                        : 'Tempel Publishable key Supabase Anda pada SUPABASE_ANON_KEY di kode HTML agar akun bisa sinkron lintas device.';
+                }
+                if (actionsEl) {
+                    actionsEl.classList.add('hidden');
+                    actionsEl.classList.remove('flex');
+                }
+                if (dbSubtitle) {
+                    dbSubtitle.textContent = 'Riwayat tersimpan lokal. Login di menu Akun agar riwayat muncul di semua device.';
+                }
+            }
+        }
+
+        function saveSessionState() {
+            try {
+                if (currentUser) {
+                    localStorage.setItem(SESSION_KEY, JSON.stringify({ username: currentUser }));
+                } else {
+                    localStorage.removeItem(SESSION_KEY);
+                }
+            } catch (err) {}
+        }
+
+        function loadSessionState() {
+            try {
+                const raw = localStorage.getItem(SESSION_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.username) {
+                    currentUser = normalizeUsername(parsed.username);
+                }
+            } catch (err) {}
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const rawUser = document.getElementById('reg-username').value;
+            const pass = document.getElementById('reg-password').value;
+            const username = normalizeUsername(rawUser);
+
+            if (!/^[a-z0-9_]{3,30}$/.test(username)) {
+                return showToast('Username 3–30 karakter (huruf kecil, angka, atau _)');
+            }
+            if (!pass || pass.length < 4) {
+                return showToast('Password minimal 4 karakter');
+            }
+            if (!isCloudConfigured()) {
+                return showToast('Tempel Publishable key dulu pada SUPABASE_ANON_KEY di kode');
+            }
+
+            const btn = document.getElementById('reg-submit-btn');
+            btn.disabled = true;
+            btn.textContent = 'Mendaftarkan...';
+
+            try {
+                const existing = await sbRequest(`cbm_accounts?username=eq.${encodeURIComponent(username)}&select=username`);
+                if (Array.isArray(existing) && existing.length > 0) {
+                    return showToast(`Username "${username}" sudah terdaftar, silakan login`);
+                }
+
+                const salt = generateSalt();
+                const passwordHash = await hashPassword(pass, salt);
+
+                await sbRequest('cbm_accounts', {
+                    method: 'POST',
+                    headers: { 'Prefer': 'return=minimal' },
+                    body: JSON.stringify({
+                        username,
+                        salt,
+                        password_hash: passwordHash
+                    })
+                });
+
+                currentUser = username;
+                saveSessionState();
+                updateAccountUI();
+                document.getElementById('register-form').reset();
+
+                await pullHistoryFromCloud(false);
+                for (const rec of historyRecords) {
+                    await upsertHistoryRecordToCloud(rec);
+                }
+                if (items.length > 0) {
+                    await saveCurrentSnapshotToHistory(false);
+                }
+
+                showToast(`Akun @${username} berhasil dibuat & login!`);
+                switchPage('database');
+            } catch (err) {
+                showToast(`Gagal daftar: ${err.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Daftar Akun';
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const username = normalizeUsername(document.getElementById('login-username').value);
+            const pass = document.getElementById('login-password').value;
+
+            if (!username || !pass) return showToast('Isi username dan password');
+            if (!isCloudConfigured()) {
+                return showToast('Tempel Publishable key dulu pada SUPABASE_ANON_KEY di kode');
+            }
+
+            const btn = document.getElementById('login-submit-btn');
+            btn.disabled = true;
+            btn.textContent = 'Memeriksa akun...';
+
+            try {
+                const rows = await sbRequest(`cbm_accounts?username=eq.${encodeURIComponent(username)}&select=username,salt,password_hash`);
+                if (!Array.isArray(rows) || rows.length === 0) {
+                    return showToast('Username tidak ditemukan');
+                }
+
+                const acc = rows[0];
+                const inputHash = await hashPassword(pass, acc.salt);
+                if (inputHash !== acc.password_hash) {
+                    return showToast('Password salah');
+                }
+
+                currentUser = acc.username;
+                saveSessionState();
+                updateAccountUI();
+                document.getElementById('login-form').reset();
+
+                await pullHistoryFromCloud(false);
+                showToast(`Berhasil login sebagai @${currentUser}`);
+                switchPage('database');
+            } catch (err) {
+                showToast(`Gagal login: ${err.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Masuk & Muat Riwayat';
+            }
+        }
+
+        function logoutAccount() {
+            const prev = currentUser;
+            currentUser = null;
+            saveSessionState();
+            updateAccountUI();
+            showToast(`Keluar dari ${prev ? `@${prev}` : 'akun'}`);
+        }
+
+        async function upsertHistoryRecordToCloud(rec) {
+            if (!currentUser || !isCloudConfigured() || !rec) return;
+            try {
+                const cloudId = rec.id.startsWith(`${currentUser}__`) ? rec.id : `${currentUser}__${rec.id}`;
+                rec.id = cloudId;
+                await sbRequest('cbm_histories?on_conflict=id', {
+                    method: 'POST',
+                    headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+                    body: JSON.stringify({
+                        id: cloudId,
+                        username: currentUser,
+                        entry_date: rec.entryDate,
+                        month_key: rec.monthKey,
+                        payload: rec,
+                        updated_at: rec.updatedAt || new Date().toISOString()
+                    })
+                });
+            } catch (err) {}
+        }
+
+        async function deleteHistoryRecordFromCloud(cloudId) {
+            if (!currentUser || !isCloudConfigured() || !cloudId) return;
+            try {
+                await sbRequest(`cbm_histories?id=eq.${encodeURIComponent(cloudId)}&username=eq.${encodeURIComponent(currentUser)}`, {
+                    method: 'DELETE',
+                    headers: { 'Prefer': 'return=minimal' }
+                });
+            } catch (err) {}
+        }
+
+        async function clearAllHistoryFromCloud() {
+            if (!currentUser || !isCloudConfigured()) return;
+            try {
+                await sbRequest(`cbm_histories?username=eq.${encodeURIComponent(currentUser)}`, {
+                    method: 'DELETE',
+                    headers: { 'Prefer': 'return=minimal' }
+                });
+            } catch (err) {}
+        }
+
+        async function pullHistoryFromCloud(showNotification = false) {
+            if (!currentUser || !isCloudConfigured()) {
+                if (showNotification) showToast('Login akun dulu untuk sinkronisasi cloud');
+                return;
+            }
+            try {
+                const rows = await sbRequest(`cbm_histories?username=eq.${encodeURIComponent(currentUser)}&select=id,payload,updated_at&order=updated_at.desc`);
+                if (Array.isArray(rows)) {
+                    historyRecords = rows
+                        .map(r => ({ ...(r.payload || {}), id: r.id }))
+                        .filter(r => r && r.entryDate);
+                    saveHistoryState();
+                    syncMonthFilterOptions();
+                    renderDatabase();
+                    if (showNotification) showToast(`Riwayat @${currentUser} tersinkronisasi (${historyRecords.length} data)`);
+                }
+            } catch (err) {
+                if (showNotification) showToast(`Gagal sync: ${err.message}`);
+            }
+        }
 
         function switchPage(pageName) {
             const calcPage = document.getElementById('page-calculator');
             const dbPage = document.getElementById('page-database');
+            const accPage = document.getElementById('page-account');
+
             const navCalc = document.getElementById('nav-calculator');
             const navDb = document.getElementById('nav-database');
+            const navAcc = document.getElementById('nav-account');
+
+            const inactiveClass = 'inline-flex items-center gap-2 rounded-xl border border-transparent px-4 py-2 text-xs font-bold text-slate-300 transition hover:border-slate-700 hover:bg-slate-800/80 hover:text-white sm:text-sm';
+            const activeClass = 'inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-extrabold text-slate-950 shadow transition sm:text-sm';
+
+            calcPage.classList.add('hidden');
+            dbPage.classList.add('hidden');
+            accPage.classList.add('hidden');
+
+            navCalc.className = inactiveClass;
+            navDb.className = inactiveClass;
+            navAcc.className = inactiveClass;
 
             if (pageName === 'database') {
-                calcPage.classList.add('hidden');
                 dbPage.classList.remove('hidden');
-
-                navDb.className = 'inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-extrabold text-slate-950 shadow transition sm:text-sm';
-                navCalc.className = 'inline-flex items-center gap-2 rounded-xl border border-transparent px-4 py-2 text-xs font-bold text-slate-300 transition hover:border-slate-700 hover:bg-slate-800/80 hover:text-white sm:text-sm';
-
+                navDb.className = activeClass;
                 syncMonthFilterOptions();
                 renderDatabase();
+                if (currentUser && isCloudConfigured()) {
+                    pullHistoryFromCloud(false);
+                }
+            } else if (pageName === 'account') {
+                accPage.classList.remove('hidden');
+                navAcc.className = activeClass;
+                updateAccountUI();
             } else {
-                dbPage.classList.add('hidden');
                 calcPage.classList.remove('hidden');
-
-                navCalc.className = 'inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-extrabold text-slate-950 shadow transition sm:text-sm';
-                navDb.className = 'inline-flex items-center gap-2 rounded-xl border border-transparent px-4 py-2 text-xs font-bold text-slate-300 transition hover:border-slate-700 hover:bg-slate-800/80 hover:text-white sm:text-sm';
+                navCalc.className = activeClass;
             }
         }
 
@@ -336,7 +723,7 @@
 
         function getMonthKey(isoDate) {
             const safe = sanitizeDateStr(isoDate);
-            return safe.slice(0, 7); // YYYY-MM
+            return safe.slice(0, 7);
         }
 
         function formatMonthLabel(monthKey) {
@@ -391,17 +778,13 @@
                     rateKg: document.getElementById('rate-kg').value
                 };
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-            } catch (err) {
-                // Abaikan jika penyimpanan lokal dibatasi
-            }
+            } catch (err) {}
         }
 
         function saveHistoryState() {
             try {
                 localStorage.setItem(HISTORY_KEY, JSON.stringify(historyRecords));
-            } catch (err) {
-                // Abaikan jika penyimpanan lokal dibatasi
-            }
+            } catch (err) {}
             updateDbBadge();
         }
 
@@ -452,7 +835,7 @@
             recalculate();
         }
 
-        function saveCurrentSnapshotToHistory(showNotification = false) {
+        async function saveCurrentSnapshotToHistory(showNotification = false) {
             if (!items.length) {
                 if (showNotification) showToast('Tidak ada data barang untuk disimpan ke database');
                 return null;
@@ -493,28 +876,38 @@
                 updatedAt: new Date().toISOString()
             };
 
+            let targetRecord;
             if (existingIdx !== -1) {
-                historyRecords[existingIdx] = {
+                targetRecord = {
                     ...historyRecords[existingIdx],
                     ...snapshotData
                 };
+                historyRecords[existingIdx] = targetRecord;
             } else {
-                historyRecords.unshift({
-                    id: 'hist_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                const baseId = 'hist_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+                targetRecord = {
+                    id: currentUser ? `${currentUser}__${baseId}` : baseId,
                     createdAt: new Date().toISOString(),
                     ...snapshotData
-                });
+                };
+                historyRecords.unshift(targetRecord);
             }
 
             saveHistoryState();
+            if (currentUser && isCloudConfigured()) {
+                await upsertHistoryRecordToCloud(targetRecord);
+            }
+
             if (!document.getElementById('page-database').classList.contains('hidden')) {
                 syncMonthFilterOptions();
                 renderDatabase();
             }
             if (showNotification) {
-                showToast(`Riwayat (${entryDate}) tersimpan ke Database`);
+                showToast(currentUser
+                    ? `Riwayat (${entryDate}) tersimpan & sync ke @${currentUser}`
+                    : `Riwayat (${entryDate}) tersimpan ke Database`);
             }
-            return historyRecords[existingIdx !== -1 ? existingIdx : 0];
+            return targetRecord;
         }
 
         function syncMonthFilterOptions() {
@@ -663,20 +1056,26 @@
             showToast(`Riwayat ${target.entryDate} dimuat ke Kalkulator`);
         }
 
-        function deleteHistoryRecord(id) {
+        async function deleteHistoryRecord(id) {
             historyRecords = historyRecords.filter(r => r.id !== id);
             saveHistoryState();
             syncMonthFilterOptions();
             renderDatabase();
+            if (currentUser && isCloudConfigured()) {
+                await deleteHistoryRecordFromCloud(id);
+            }
             showToast('Riwayat dihapus dari Database');
         }
 
-        function clearAllHistory() {
+        async function clearAllHistory() {
             if (!historyRecords.length) return showToast('Database riwayat sudah kosong');
             historyRecords = [];
             saveHistoryState();
             syncMonthFilterOptions();
             renderDatabase();
+            if (currentUser && isCloudConfigured()) {
+                await clearAllHistoryFromCloud();
+            }
             showToast('Semua riwayat di Database dibersihkan');
         }
 
@@ -684,14 +1083,14 @@
             const n = parseFloat(val) || 0;
             if (unit === 'm') return n;
             if (unit === 'mm') return n / 1000;
-            return n / 100; // cm
+            return n / 100;
         }
 
         function toCm(val, unit) {
             const n = parseFloat(val) || 0;
             if (unit === 'cm') return n;
             if (unit === 'm') return n * 100;
-            return n / 10; // mm
+            return n / 10;
         }
 
         function resetFormInputs() {
@@ -1242,11 +1641,16 @@
             });
         }
 
-        window.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('batch-date').value = getTodayIsoDate();
             loadState();
             loadHistoryState();
+            loadSessionState();
+            updateAccountUI();
             recalculate();
+            if (currentUser && isCloudConfigured()) {
+                await pullHistoryFromCloud(false);
+            }
         });
     </script>
 </body>
