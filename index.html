@@ -348,10 +348,9 @@
     <script>
         // =========================================================================
         // KONFIGURASI CLOUD DATABASE (SUPABASE)
-        // Ganti YOUR_PUBLISHABLE_KEY_HERE dengan Publishable key lengkap dari API Keys
         // =========================================================================
         const SUPABASE_URL = 'https://arvxkixflqteipiacfee.supabase.co';
-        const SUPABASE_ANON_KEY = 'sb_publishable_TEMPEL_KEY_LENGKAP_ANDA_DI_SINI';
+        const SUPABASE_ANON_KEY = 'TEMPEL_KEY_LENGKAP_ANDA_DI_SINI';
 
         const STORAGE_KEY = 'singaraja_cbm_state_v1';
         const HISTORY_KEY = 'singaraja_cbm_history_v1';
@@ -363,27 +362,31 @@
         let editingId = null;
 
         function isCloudConfigured() {
+            const cleanKey = String(SUPABASE_ANON_KEY || '').trim();
             return (
                 typeof SUPABASE_URL === 'string' &&
-                typeof SUPABASE_ANON_KEY === 'string' &&
-                SUPABASE_URL.startsWith('https://') &&
+                SUPABASE_URL.trim().startsWith('https://') &&
                 !SUPABASE_URL.includes('YOUR_PROJECT_ID') &&
-                SUPABASE_ANON_KEY.length > 20 &&
-                !SUPABASE_ANON_KEY.includes('YOUR_PUBLISHABLE_KEY')
+                cleanKey.length > 20 &&
+                !cleanKey.includes('YOUR_PUBLISHABLE_KEY') &&
+                !cleanKey.includes('TEMPEL_KEY_LENGKAP')
             );
         }
 
         async function sbRequest(path, options = {}) {
             if (!isCloudConfigured()) {
-                throw new Error('Isi SUPABASE_ANON_KEY dengan Publishable key Anda');
+                throw new Error('Isi SUPABASE_ANON_KEY dengan key Supabase Anda');
             }
-            const url = `${SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/${path}`;
+            const cleanKey = String(SUPABASE_ANON_KEY).trim();
+            const url = `${SUPABASE_URL.trim().replace(/\/+$/, '')}/rest/v1/${path}`;
             const headers = {
-                'apikey': SUPABASE_ANON_KEY,
-                'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+                'apikey': cleanKey,
                 'Content-Type': 'application/json',
                 ...(options.headers || {})
             };
+            if (cleanKey.startsWith('eyJ')) {
+                headers['Authorization'] = `Bearer ${cleanKey}`;
+            }
             const res = await fetch(url, { ...options, headers });
             if (!res.ok) {
                 const errText = await res.text().catch(() => '');
@@ -1586,7 +1589,6 @@
                 doc.setTextColor(71, 85, 105);
                 doc.text(`RINCIAN TOTAL  •  Total Koli: ${totalKoli} koli`, 18, boxY + 6.5);
 
-                // Baris highlight Total CBM & Total KG (ukuran lebih besar & bold)
                 doc.setFontSize(12);
                 doc.setFont(undefined, 'bold');
                 doc.setTextColor(12, 74, 110);
